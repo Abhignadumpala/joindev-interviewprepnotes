@@ -87,17 +87,82 @@ Plan → Code → Build → Test → Release → Deploy → Operate → Monitor 
 
 ## 4. SLI, SLO, SLA
 
-| Term | Definition | Example |
+**Definition:** SLI, SLO and SLA are how a team **measures**, **targets** and **promises** the reliability of a running application.
+
+| Term | Plain question | Example (online shop) | Who sees it |
+|---|---|---|---|
+| **SLI** (Service Level **Indicator**) | "What **actually happened**?" | This month 999,500 of 1,000,000 requests succeeded = **99.95%** | The team (a number on a dashboard) |
+| **SLO** (Service Level **Objective**) | "What **goal** do *we* set for ourselves?" | At least **99.9%** of requests must succeed | The team only (internal goal) |
+| **SLA** (Service Level **Agreement**) | "What do we **promise the customer**, and what if we fail?" | **99.5%**, or the customer gets a **10% refund** | The customer (written contract) |
+
+### What does an SLI measure?
+
+**The user's experience of the running app**: did the request work, and how fast? It is **not** how fast the team delivers features.
+
+| SLI type | Measures | How it's calculated | Example SLO |
+|---|---|---|---|
+| **Availability** ⭐ | Did requests **work**? | good (non-5xx) requests ÷ total requests | 99.9% succeed |
+| **Latency** ⭐ | How **fast** was the answer? | % of requests faster than X ms | 95% answered in < 300 ms |
+| **Error rate** | How many **failed**? | 5xx errors ÷ total requests | < 0.1% errors |
+| **Throughput** | How much **load** it handles | requests per second | 1,000 req/s |
+| **Durability** | Is stored **data safe**? | data kept ÷ data stored | 99.999999999% (S3) |
+
+⭐ **Availability and latency** are the two used most.
+
+**Where the numbers come from:** load balancer (ALB) logs and CloudWatch metrics (`HTTPCode_Target_5XX_Count`, `TargetResponseTime`), or Prometheus (`http_requests_total` by status code, request duration histograms), shown in Grafana with alerts.
+
+### The goal, the promise, and the buffer between them
+
+For a 30-day month:
+
+| Level | Allowed failure per month |
+|---|---|
+| 99.95% (**SLI**, what happened) | 21 min of failures happened ✅ |
+| 99.9% (**SLO**, our goal) | We allow ourselves **max 43 min** |
+| 99.5% (**SLA**, our promise) | Down **more than 3.6 hours** → we pay a penalty 💰 |
+
+```
+100% ─────────────────────────────
+ 99.95%  ● SLI: what actually happened (good ✅)
+ 99.9%   ── SLO: our internal goal (alarm line)
+          │  safety buffer
+ 99.5%   ── SLA: promise to customer (penalty line 💰)
+```
+
+**Why the SLO is stricter than the SLA:** the SLO is an **early warning line**. When the SLI drops below 99.9%, the team stops risky releases and fixes stability while it's still above 99.5%, so the customer promise isn't broken. If the goal and the promise were the same, the first miss would already cost money.
+
+**Error budget** = 100% − SLO = the failure we're allowed. With a 99.9% SLO, that's about **43 minutes a month**. Budget left → keep releasing. Budget used up → freeze risky changes, fix reliability.
+
+**Analogy (pizza delivery):** **SLI** = today's actual delivery time, 25 min. **SLO** = the kitchen's own goal, within 30 min. **SLA** = the menu promise, "within 45 min or the pizza is free". The kitchen aims for 30 so it never gets near 45.
+
+### SLI vs DORA metrics (don't mix them up)
+
+| | SLI / SLO / SLA | DORA metrics |
 |---|---|---|
-| **SLI** (Indicator) | The **measured** metric | 99.95% of requests succeeded this month |
-| **SLO** (Objective) | The **target** for the SLI (internal goal) | 99.9% success rate |
-| **SLA** (Agreement) | A **formal contract** with the customer, with **penalties** | 99.5% or the customer gets a refund |
+| Measures | The **app's** health for users | The **team's** delivery speed |
+| Examples | Availability, latency, error rate | Deployment frequency, lead time for changes, change failure rate, time to restore (MTTR) |
+| Question | "Is the app working well for users?" | "How fast and safely do we ship?" |
 
-```
-SLI (what we measure)  →  SLO (what we aim for)  →  SLA (what we promise, with penalties)
-```
+### How to answer in an interview
 
-> **One-liner:** SLI is the measured metric, SLO is the target for it, and SLA is the customer contract with penalties; the SLO is kept stricter than the SLA.
+Structure: **define all 3 → one example with numbers → why the SLO is stricter → how you measure it** (about 30–40 seconds).
+
+> "SLI, SLO and SLA are how we measure and promise reliability. The **SLI** is the actual measured metric of the user experience, usually **availability**, the percentage of requests that succeed, and **latency**, the percentage answered under a time limit. The **SLO** is our internal target for it, for example 99.9% of requests succeed and 95% respond in under 300 ms. The **SLA** is the formal promise to the customer with a penalty like a refund, for example 99.5%. We keep the SLO **stricter than the SLA** so the error budget warns us before we break the promise. We measure SLIs from load balancer metrics or Prometheus, like 5xx errors divided by total requests, and show them in Grafana with alerts."
+
+**Follow-up questions:**
+
+| They ask | Answer |
+|---|---|
+| What is an error budget? | 100% − SLO: the failure we're allowed. 99.9% = about 43 min a month. Used up → pause risky releases and fix stability. |
+| Why not aim for 100%? | Impossible and very expensive; users don't notice 99.99% vs 100%, and an error budget lets us keep shipping features. |
+| Which SLIs for a web app? | Availability (non-5xx ÷ total) and latency (p95/p99). For a data pipeline: freshness and correctness. |
+| What's p95 latency? | 95% of requests are faster than this value. We use percentiles, not averages, because averages hide slow requests. |
+| Who sets the SLA? | Business/legal with the customer. Engineering sets SLOs that make sure the SLA is met. |
+| SLI vs DORA metrics? | SLIs measure the app for users; DORA measures the team's delivery (deployment frequency, lead time, change failure rate, MTTR). |
+
+**Tips:** say real numbers (99.9%, 300 ms), say "error budget", and only claim what you actually did.
+
+> **One-liner:** SLI is what actually happened (e.g. 99.95% of requests succeeded), SLO is our own target (99.9%), and SLA is the customer promise with a penalty (99.5% or a refund); the SLO is stricter so the error budget warns us before we break the promise.
 
 ---
 
@@ -512,7 +577,7 @@ sudo useradd -r -s /usr/sbin/nologin -d /var/lib/jenkins jenkins
 
 1. **What is DevOps?** A culture plus automation where Dev and Ops work together to ship small changes quickly and safely with CI/CD, IaC and monitoring.
 2. **Continuous Delivery vs Continuous Deployment?** Delivery: every build is ready, a human approves the release. Deployment: every good build goes to production automatically.
-3. **SLI vs SLO vs SLA?** SLI = measured metric, SLO = target, SLA = customer contract with penalties.
+3. **SLI vs SLO vs SLA?** SLI = what actually happened (e.g. % of successful requests, p95 latency), SLO = our internal target (99.9%), SLA = customer contract with penalties (99.5%); the SLO is stricter so we get a warning first.
 4. **Main parts of Linux?** Kernel, shell, file system, utilities.
 5. **Where are config files and logs?** `/etc` and `/var/log`.
 6. **What does `chmod 755` mean?** Owner rwx, group r-x, others r-x.
