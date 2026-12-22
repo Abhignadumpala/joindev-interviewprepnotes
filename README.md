@@ -2,9 +2,12 @@
 
 Day-by-day DevOps interview prep in simple English: short **definitions**, **tables**, **commands**, **diagrams** and **interview one-liners** for quick revision.
 
+**Start here:** [Self introduction](00-self-introduction/README.md): my "tell me about yourself", project story, gap answer and troubleshooting stories.
+
 | Day | Topics |
 |---|---|
 | [Day 1](day-01-devops-and-linux-basics/README.md) | DevOps · SDLC · Agile vs Waterfall · SLI/SLO/SLA · Linux (components, folders, files, permissions, users, processes, packages, systemd, storage, inodes, links, cron, logs) · networking (DNS, proxy, HTTP, SSH) · troubleshooting · jenkins user task |
+| [Day 2](day-02-linux-troubleshooting-scenarios/README.md) | Linux troubleshooting scenarios: CPU, memory, I/O, load average, zombie and hung processes, OOM, disk full, logs and logrotate, DNS, ports, SSH, EC2 internet, app-to-DB checks, users and permissions, systemd, links, rsync, cron, `>/dev/null 2>&1` |
 
 ## How each day is laid out
 
