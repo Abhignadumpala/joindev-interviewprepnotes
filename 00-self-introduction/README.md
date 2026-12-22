@@ -65,6 +65,8 @@ If I explain the whole project in the intro, it gets too long, they stop listeni
 
 ## 4. "Explain your project": RoboShop (about 2 minutes)
 
+Full version with the architecture, the stage table, questions per stage and detailed troubleshooting stories: **[RoboShop project story](roboshop-project-story/README.md)**.
+
 > My main project is RoboShop, a microservices e-commerce application. It has a frontend on Nginx and backend services in different languages: catalogue, user and cart in Node.js, shipping in Java, payment in Python and dispatch in Go. Each kind of data uses the store that suits it best: MongoDB for products and users, Redis for carts and sessions, MySQL for shipping data, and RabbitMQ to queue orders from payment to dispatch.
 >
 > I built it in stages, and each stage showed me why the next tool exists.
@@ -77,7 +79,7 @@ If I explain the whole project in the intro, it gets too long, they stop listeni
 >
 > Finally, I moved it to Kubernetes on Amazon EKS. Each service runs as a Deployment behind a Service in its own namespace, with ConfigMaps for settings and Secrets for passwords. Readiness and liveness probes make sure broken pods are restarted and never get traffic, and rolling updates give zero-downtime releases. For the databases, I used StatefulSets with a headless Service, so each database pod gets a fixed name and its own EBS volume through a PVC and StorageClass. HPA scales the catalogue service automatically when CPU load goes up.
 >
-> Along the way, I troubleshot real problems layer by layer, checking DNS, then security groups, then the service, its config and its logs.
+> Along the way, I troubleshot real problems layer by layer, checking DNS, then security groups, then the service, its config and its logs. For example, the user service couldn't connect to Redis. The network was fine, but Redis protected mode was rejecting remote clients. I also fixed Java TLS handshake errors in the shipping service and MySQL blocking a host after too many failed connections.
 
 **Why this story works:**
 
